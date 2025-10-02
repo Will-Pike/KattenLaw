@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Katten Partners Directory</title>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Lato', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(to bottom, #003087 0%, #002975 50%, #00215e 75%, #00143a 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .header {
+            /* background: rgba(255, 255, 255, 0.95); */
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo-container {
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            height: 60px;
+            margin-bottom: 10px;
+        }
+
+        .retreat-title {
+            font-family: 'Lato', sans-serif;
+            font-size: 2.2em;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0;
+            margin-bottom: 20px;
+        }
+
+        .bottom-logo {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            height: 40px;
+            opacity: 0.8;
+            z-index: 1000;
+            transition: opacity 0.3s ease;
+        }
+
+        .bottom-logo:hover {
+            opacity: 1;
+        }
+
+        .skyline-container {
+            width: 100%;
+            max-width: 800px;
+            height: 200px;
+            margin: 0 auto;
+            position: relative;
+            background: linear-gradient(to bottom, #E8F2FF 0%, #D1E7FF 50%, #B8DCFF 100%);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .skyline-svg {
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .building {
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            filter: drop-shadow(2px 4px 8px rgba(0,0,0,0.2));
+        }
+
+        .building:hover {
+            transform: translateY(-3px);
+            filter: drop-shadow(3px 6px 12px rgba(0,0,0,0.3));
+        }
+
+        .building.selected {
+            filter: drop-shadow(0px 0px 15px rgba(255,215,0,0.8));
+        }
+
+        .building-window {
+            fill: rgba(255, 255, 255, 0.8);
+            opacity: 0;
+            animation: windowLights 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes windowLights {
+            0% { opacity: 0.3; }
+            100% { opacity: 0.9; }
+        }
+
+        .construction-crane {
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        .construction-crane.active {
+            opacity: 1;
+        }
+
+        .skyline-info {
+            text-align: center;
+            margin-top: 15px;
+            padding: 0 20px;
+        }
+
+        .skyline-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 5px;
+        }
+
+        .skyline-stats {
+            font-size: 0.95em;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .era-tooltip {
+            position: absolute;
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+            white-space: nowrap;
+        }
+
+        .header h1 {
+            color: #1e3c72;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            /* background: rgba(255, 255, 255, 0.9); */
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+            display: none;
+        }
+
+        .navigation-container {
+            /* background: rgba(255, 255, 255, 0.95); */
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+            /* border-bottom: 2px solid #e0e0e0; */ /* Commented out since no background */
+        }
+
+        .nav-button {
+            background: #f0d140;
+            color: #003087;
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.3);
+        }
+
+        .nav-button:hover {
+            background: #2a5298;
+            color: #f0d140; /* Change text color to yellow on hover for better contrast */
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(30, 60, 114, 0.4);
+        }
+
+        .nav-button:active {
+            transform: translateY(0);
+        }
+
+        .nav-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+
+        .nav-arrow {
+            font-size: 32px;
+            line-height: 1;
+        }
+
+        .page-info {
+            text-align: center;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 1.1em;
+            min-width: 200px;
+        }
+
+        .partner-count {
+            display: block;
+            font-size: 0.9em;
+            color: #ffffff; /* Changed from #666 to white for visibility on blue background */
+            margin-top: 5px;
+            font-weight: normal;
+        }
+
+        .search-box {
+            padding: 12px 20px;
+            border: 2px solid #1e3c72;
+            border-radius: 25px;
+            font-size: 16px;
+            width: 300px;
+            max-width: 100%;
+        }
+
+        .filter-select {
+            padding: 12px 20px;
+            border: 2px solid #1e3c72;
+            border-radius: 25px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .partner-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); /* 4x4 grid for 16 partners */
+            gap: 20px;
+            padding: 30px;
+            max-width: 1200px;
+            margin: 0 auto;
+            min-height: 600px;
+        }
+
+        .partner-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            height: 320px; /* Increased height to make taller than wide */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .partner-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .partner-card:active {
+            transform: translateY(-2px) scale(0.98);
+        }
+
+        .partner-image {
+            width: 180px; /* Increased from 160px for more prominence */
+            height: 180px; /* Increased from 160px for more prominence */
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center top; /* Focus on the top part of the image to show faces better */
+            margin: 0 auto 8px; /* Reduced bottom margin from 10px to 8px */
+            /* border: 4px solid #1e3c72; */
+            display: block;
+            padding: 8px; /* Add padding inside the border to prevent tight cropping */
+            background: white; /* White background for the padding */
+        }
+
+        .partner-name {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #1e3c72;
+            margin-bottom: 2px; /* Reduced from 3px to 2px for even tighter spacing */
+            line-height: 1.1; /* Reduced from 1.2 to 1.1 for tighter lines */
+        }
+
+        .partner-year {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 3px; /* Reduced from 5px to 3px */
+            line-height: 1.1; /* Reduced from 1.2 to 1.1 for tighter lines */
+        }
+
+        .partner-info {
+            font-size: 0.85em;
+            color: #555;
+            line-height: 1.2; /* Reduced from 1.3 to 1.2 for tighter lines */
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            max-width: 700px; /* Increased from 600px to accommodate larger image */
+            max-height: 90vh;
+            margin: 0 auto;
+            position: relative;
+            overflow-y: auto;
+            padding: 40px;
+            margin-top: 5vh;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #999;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #f5f5f5;
+        }
+
+        .close-btn:hover {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .modal-image {
+            width: 400px; /* Doubled from 200px */
+            height: 400px; /* Doubled from 200px */
+            border-radius: 50%;
+            object-fit: cover;
+            object-position: center top; /* Focus on the top part to show faces better */
+            margin: 0 auto 20px;
+            display: block;
+            /* border: 6px solid #1e3c72;  */
+            padding: 12px; /* Add padding inside the border to prevent tight cropping */
+            background: white; /* White background for the padding */
+        }
+
+        .modal-name {
+            font-size: 2em;
+            color: #1e3c72;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .modal-year {
+            text-align: center;
+            color: #666;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+        }
+
+        .modal-details {
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .modal-details h3 {
+            color: #1e3c72;
+            margin: 20px 0 10px;
+            font-size: 1.3em;
+        }
+
+        .no-results {
+            text-align: center;
+            color: white;
+            font-size: 1.5em;
+            margin: 50px;
+        }
+
+        .skyline-slider-container {
+            min-height: 80px; /* Increased from 60px for taller slider area */
+            width: 100%;
+            max-width: 800px;
+            margin: 16px auto 0 auto;
+            padding: 15px 0 0 0; /* Increased top padding */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(255, 255, 255, 0);
+            /* border: 2px solid #003087; */
+            border-radius: 8px;
+            z-index: 10;
+        }
+        .skyline-slider-container input[type=range] {
+            width: 95%; /* Increased from 90% to better align with labels */
+            max-width: 750px; /* Increased from 700px */
+            margin: 12px auto; /* Increased margin for more space */
+            accent-color: #003087;
+            height: 48px; /* Increased from 32px for larger touch area */
+            border: 2px solid #f0d140;
+            background: #fff;
+            position: relative;
+            z-index: 20;
+        }
+        #skylineEraLabels {
+            position: relative;
+            width: 95%; /* Match the slider width */
+            height: 24px;
+            margin-top: 4px;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 10px; /* Add some padding to better align with slider ends */
+        }
+        #skylineEraLabels span {
+            color: #fff;
+            font-size: 1.2em;
+            font-weight: bold;
+            min-width: 60px;
+            text-align: center;
+            position: relative;
+            left: 0;
+            transform: none;
+        }
+
+        /* Improved slider and label styling for transparency and white color */
+        #skylineSliderContainer {
+            background: transparent;
+            border: 2px solid white;
+            border-radius: 12px;
+            padding: 16px 24px 0 24px;
+            margin-bottom: 8px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        #skylineEraSlider {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            height: 12px; /* Increased track height from 8px */
+            -webkit-appearance: none; /* Remove default styling */
+            appearance: none; /* Standard property */
+        }
+        #skylineEraSlider::-webkit-slider-runnable-track {
+            background: white;
+            border: 2px solid white;
+            border-radius: 12px; /* Increased border radius to match height */
+            height: 12px; /* Increased from 8px */
+        }
+        #skylineEraSlider::-webkit-slider-thumb {
+            -webkit-appearance: none; /* Critical: Remove default styling first */
+            appearance: none;
+            background: #f0d140 !important; /* Yellow background with !important */
+            border: 3px solid #003087 !important; /* Blue border with !important */
+            border-radius: 50% !important;
+            width: 40px !important; /* Force larger size */
+            height: 40px !important; /* Force larger size */
+            cursor: pointer;
+            margin-top: -14px; /* Better centering for larger thumb */
+            box-shadow: 0 3px 12px rgba(0,0,0,0.4) !important; /* Stronger shadow */
+        }
+        #skylineEraSlider::-moz-range-thumb {
+            -moz-appearance: none; /* Remove default styling first */
+            background: #f0d140 !important;
+            border: 3px solid #003087 !important;
+            border-radius: 50% !important;
+            width: 40px !important;
+            height: 40px !important;
+            cursor: pointer;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.4) !important;
+        }
+        #skylineEraSlider::-ms-thumb {
+            background: #f0d140 !important;
+            border: 3px solid #003087 !important;
+            border-radius: 50% !important;
+            width: 40px !important;
+            height: 40px !important;
+            cursor: pointer;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.4) !important;
+        }
+        #skylineEraSlider::-ms-fill-lower {
+            background: white;
+            border: none;
+        }
+        #skylineEraSlider::-ms-fill-upper {
+            background: white;
+            border: none;
+        }
+        #skylineEraSlider::-moz-range-track {
+            background: white;
+            border: 2px solid white;
+            border-radius: 12px; /* Increased to match new height */
+            height: 12px; /* Increased from 8px */
+        }
+        #skylineEraSlider:focus {
+            outline: none;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .partner-grid {
+                grid-template-columns: repeat(3, 1fr); /* 3 columns on mobile instead of 4 */
+                gap: 15px;
+                padding: 20px;
+            }
+
+            .partner-card {
+                height: 280px; /* Slightly smaller on mobile */
+                padding: 15px;
+            }
+
+            .partner-image {
+                width: 150px; /* Increased from 130px for mobile prominence */
+                height: 150px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .skyline-container {
+                height: 150px;
+                max-width: 100%;
+            }
+
+            .skyline-title {
+                font-size: 1.1em;
+            }
+
+            .skyline-stats {
+                font-size: 0.85em;
+            }
+
+            .controls {
+                padding: 10px;
+                gap: 10px;
+            }
+
+            .navigation-container {
+                padding: 15px;
+                gap: 20px;
+            }
+
+            .nav-button {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+
+            .nav-arrow {
+                font-size: 28px;
+            }
+
+            .search-box {
+                width: 250px;
+            }
+
+            .modal-content {
+                padding: 30px 20px;
+                margin-top: 10vh;
+            }
+
+            .modal-image {
+                width: 300px; /* Scaled down for mobile but still much larger than before */
+                height: 300px;
+            }
+
+            .modal-name {
+                font-size: 1.5em;
+            }
+        }
+
+        /* Touch-friendly sizing for portrait 1080x1920 */
+        @media (orientation: portrait) and (max-width: 1080px) {
+            .partner-grid {
+                grid-template-columns: repeat(4, 1fr); /* Keep 4 columns on portrait tablets */
+                gap: 15px;
+                padding: 20px 15px;
+            }
+
+            .partner-card {
+                padding: 15px;
+                height: 300px;
+            }
+
+            .partner-image {
+                width: 170px; /* Increased from 150px for portrait tablet prominence */
+                height: 170px;
+            }
+
+            .partner-name {
+                font-size: 1.1em;
+            }
+
+            .header {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .skyline-container {
+                height: 180px;
+                max-width: 90%;
+            }
+
+            .skyline-title {
+                font-size: 1.2em;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo-container">
+            <img src="/img/katten-logo-white.svg" alt="Katten Logo" class="logo">
+            <h2 class="retreat-title">Partner Retreat</h2>
+        </div>
+        <div class="skyline-container">
+            <div id="skylineSVGContainer"></div>
+        </div>
+        <div class="skyline-slider-container">
+            <input type="range" id="skylineEraSlider" min="0" max="9" step="1">
+            <div id="skylineEraLabels"></div>
+        </div>
+        <div class="skyline-info">
+            <div class="skyline-title" id="skylineTitle"></div>
+            <!-- <div class="skyline-stats" id="skylineStats">303 partners across 50 years of growth</div> -->
+        </div>
+        <!-- <h1>Partners Directory</h1>
+        <p>Touch a photo to learn more about our partners</p> -->
+    </div>
+
+    <div class="controls">
+        <input style="display: none;" type="text" class="search-box" placeholder="Search partners by name..." id="searchInput">
+        <select class="filter-select" id="yearFilter">
+            <option value="">All Years</option>
+        </select>
+        <select class="filter-select" id="eraFilter">
+            <option value="">All Eras</option>
+        </select>
+    </div>
+
+    <div class="navigation-container">
+        <button class="nav-button nav-prev" id="prevButton" onclick="previousPage()">
+            <span class="nav-arrow">‹</span>
+        </button>
+        
+        <div class="page-info">
+            <span id="pageInfo">Page 1 of 1</span>
+            <span id="partnerCount" class="partner-count"></span>
+        </div>
+        
+        <button class="nav-button nav-next" id="nextButton" onclick="nextPage()">
+            <span class="nav-arrow">›</span>
+        </button>
+    </div>
+
+    <div class="partner-grid" id="partnerGrid"></div>
+
+    <div class="no-results" id="noResults" style="display: none;">
+        No partners found matching your search criteria.
+    </div>
+
+    <div class="modal" onclick="closeModal()"id="partnerModal">
+        <div class="modal-content">
+            <div class="close-btn" onclick="closeModal()">&times;</div>
+            <img class="modal-image" id="modalImage" src="" alt="">
+            <h2 class="modal-name" id="modalName"></h2>
+            <p class="modal-year" id="modalYear"></p>
+            <div class="modal-details" id="modalDetails"></div>
+        </div>
+    </div>
+
+    <script>
+        let partnersData = [];
+        let allPartners = [];
+        let filteredPartners = [];
+        let currentPage = 1;
+        const partnersPerPage = 16; // Reduced from 20 to 16
+        let eraStats = {};
+        let selectedEra = null;
+
+        const eras = [
+            { name: "1976-1980", start: 1976, end: 1980, color: "building1976", shortName: "70s Foundation" },
+            { name: "1981-1985", start: 1981, end: 1985, color: "building1981", shortName: "80s Growth" },
+            { name: "1986-1990", start: 1986, end: 1990, color: "building1986", shortName: "Late 80s" },
+            { name: "1991-1995", start: 1991, end: 1995, color: "building1991", shortName: "90s Expansion" },
+            { name: "1996-2000", start: 1996, end: 2000, color: "building1996", shortName: "Millennium" },
+            { name: "2001-2005", start: 2001, end: 2005, color: "building2001", shortName: "2000s Rise" },
+            { name: "2006-2010", start: 2006, end: 2010, color: "building2006", shortName: "2010 Boom" },
+            { name: "2011-2015", start: 2011, end: 2015, color: "building2011", shortName: "Growth Spurt" },
+            { name: "2016-2020", start: 2016, end: 2020, color: "building2016", shortName: "2020 Peak" },
+            { name: "2021-2025", start: 2021, end: 2025, color: "building2021", shortName: "Future" }
+        ];
+
+        async function loadPartnerData() {
+            try {
+                const response = await fetch('/api/partners');
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                partnersData = await response.json();
+                allPartners = [...partnersData];
+                
+                // Clear performance caches when new data is loaded
+                cachedPartnerFilters.clear();
+                lastRenderedEraIndex = -1;
+                
+                calculateEraStats();
+                // Replace createSkyline with createStackedSkyline
+                const slider = document.getElementById('skylineEraSlider');
+                if (slider) {
+                    createStackedSkyline(parseInt(slider.value));
+                } else {
+                    createStackedSkyline();
+                }
+                await populateFilters();
+                filterPartners();
+                
+                console.log(`Loaded ${partnersData.length} partners`);
+            } catch (error) {
+                console.error('Error loading partner data:', error);
+                displayError('Unable to load partner data. Please check the server connection.');
+            }
+        }
+
+        function calculateEraStats() {
+            eraStats = {};
+            eras.forEach(era => {
+                eraStats[era.name] = allPartners.filter(partner => {
+                    const year = parseInt(partner.year);
+                    return year >= era.start && year <= era.end;
+                }).length;
+            });
+        }
+
+        function displayError(message) {
+            const grid = document.getElementById('partnerGrid');
+            const noResults = document.getElementById('noResults');
+            grid.style.display = 'none';
+            noResults.textContent = message;
+            noResults.style.display = 'block';
+        }
+
+        // --- Skyline Visualization Refactor ---
+        // Store building positions for each era so they remain fixed
+        let skylineBuildingPositions = null;
+        function computeSkylineBuildingPositions() {
+            const width = 1000; // Match the SVG width
+            const groundY = 180;
+            const houseCenterX = width / 2; // Now 500 instead of 400
+            const houseWidth = 40;
+            const houseHeight = 40;
+            const houseY = groundY - houseHeight;
+            const positions = [];
+            // First era: house
+            positions.push({
+                type: 'house',
+                x: houseCenterX - houseWidth / 2,
+                y: houseY,
+                eraIdx: 0,
+                era: eras[0],
+                b: 0,
+                height: houseHeight
+            });
+            // For each subsequent era, add office buildings
+            let buildingCounter = 0; // Global counter for alternating left/right
+            for (let eraIdx = 1; eraIdx < eras.length; eraIdx++) {
+                const era = eras[eraIdx];
+                const buildingsForEra = 5 + Math.floor(Math.random() * 4); // 5-8 buildings per era for much denser cityscape
+                
+                for (let b = 0; b < buildingsForEra; b++) {
+                    // More varied building heights with some shorter buildings in front
+                    const baseHeight = 40 + Math.random() * 100; // Reduced range: 40-140px
+                    const eraInfluence = eraIdx * 6; // Reduced era influence
+                    const rawHeight = baseHeight + eraInfluence + (Math.random() * 40 - 20);
+                    const buildingHeight = Math.max(30, Math.min(175, rawHeight)); // Cap at 175px to ensure tops are visible
+                    
+                    let x, z; // z represents depth (behind/in front of house)
+                    const buildingWidth = 40;
+                    
+                    // Determine side and distance from house - much wider spread to fill entire skyline
+                    const distanceFromHouse = 5 + Math.random() * 350; // Extended range: 5-355px to fill edges
+                    const sideVariation = Math.random() * 30 - 15; // Larger variation: ±15px
+                    
+                    if (buildingCounter % 2 === 0) {
+                        // Left side - subtract distance from house CENTER, not edge
+                        x = houseCenterX - distanceFromHouse + sideVariation;
+                    } else {
+                        // Right side - add distance to house CENTER, not edge  
+                        x = houseCenterX + distanceFromHouse + sideVariation;
+                    }
+                    
+                    // Determine if building goes behind house - ONLY if it would overlap the house
+                    const houseLeftEdge = houseCenterX - houseWidth / 2;
+                    const houseRightEdge = houseCenterX + houseWidth / 2;
+                    const buildingLeftEdge = x;
+                    const buildingRightEdge = x + buildingWidth;
+                    
+                    // Check if building overlaps house horizontally
+                    const overlapsHouse = (buildingLeftEdge < houseRightEdge && buildingRightEdge > houseLeftEdge);
+                    
+                    // Only buildings that overlap the house can go behind it
+                    const isBehind = overlapsHouse && Math.random() < 0.8; // 80% chance to go behind if overlapping
+                    z = isBehind ? -1 : 1;
+                    
+                    const y = groundY - buildingHeight;
+                    positions.push({
+                        type: 'office',
+                        x,
+                        y,
+                        eraIdx,
+                        era,
+                        b,
+                        height: buildingHeight,
+                        side: (buildingCounter % 2 === 0) ? 'left' : 'right',
+                        depth: z, // Behind or in front of house
+                        isBehind: isBehind
+                    });
+                    
+                    buildingCounter++; // Increment for each building
+                }
+            }
+            return positions;
+        }
+        // Pre-generate all skyline variations for performance
+        function preGenerateAllSkylines() {
+            if (!skylineBuildingPositions) {
+                skylineBuildingPositions = computeSkylineBuildingPositions();
+            }
+            
+            console.log('Pre-generating skylines for performance...');
+            
+            // Generate skyline for each era (0 through 9)
+            for (let eraIndex = 0; eraIndex < eras.length; eraIndex++) {
+                const svgContent = generateSkylineSVGContent(eraIndex);
+                preGeneratedSkylines.set(eraIndex, svgContent);
+            }
+            
+            console.log(`Pre-generated ${preGeneratedSkylines.size} skyline variations`);
+        }
+        
+        function generateSkylineSVGContent(selectedEraIndex) {
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const width = 1000;
+            const height = 200;
+            const groundY = 180;
+            
+            // Create a temporary SVG in memory
+            const svg = document.createElementNS(svgNS, 'svg');
+            svg.setAttribute('class', 'skyline-svg');
+            svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+            svg.setAttribute('width', width);
+            svg.setAttribute('height', height);
+            
+            // Add gradients and background elements
+            const defs = document.createElementNS(svgNS, 'defs');
+            defs.innerHTML = `
+                <linearGradient id="skyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#E8F2FF;stop-opacity:1" />
+                    <stop offset="50%" style="stop-color:#D1E7FF;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#B8DCFF;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building1976" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#4A90E2;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#2E5BBA;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building1981" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#5A9BD4;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#4A90E2;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building1986" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#6BA6CD;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#5A9BD4;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building1991" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#7BB1D1;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#6BA6CD;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building1996" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#8BBCD3;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#7BB1D1;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building2001" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#9BC7D6;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#8BBCD3;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building2006" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#003087;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#002766;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building2011" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#1e3c72;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#003087;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building2016" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#2a5298;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#1e3c72;stop-opacity:1" />
+                </linearGradient>
+                <linearGradient id="building2021" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" style="stop-color:#4169E1;stop-opacity:1" />
+                    <stop offset="100%" style="stop-color:#2a5298;stop-opacity:1" />
+                </linearGradient>
+            `;
+            svg.appendChild(defs);
+            
+            // Sky background
+            const skyRect = document.createElementNS(svgNS, 'rect');
+            skyRect.setAttribute('x', 0);
+            skyRect.setAttribute('y', 0);
+            skyRect.setAttribute('width', width);
+            skyRect.setAttribute('height', height);
+            skyRect.setAttribute('fill', 'url(#skyGradient)');
+            svg.appendChild(skyRect);
+            
+            // Ground
+            const groundRect = document.createElementNS(svgNS, 'rect');
+            groundRect.setAttribute('x', 0);
+            groundRect.setAttribute('y', groundY);
+            groundRect.setAttribute('width', width);
+            groundRect.setAttribute('height', 20);
+            groundRect.setAttribute('fill', '#2F4F2F');
+            svg.appendChild(groundRect);
+            
+            // Generate buildings for this era
+            const buildingsToRender = skylineBuildingPositions.filter(bldg => bldg.eraIdx <= selectedEraIndex);
+            buildingsToRender.sort((a, b) => {
+                if (a.type === 'house') return 0;
+                if (b.type === 'house') return 0;
+                return (a.depth || 1) - (b.depth || 1);
+            });
+            
+            // Draw buildings behind house first
+            for (const bldg of buildingsToRender) {
+                if (bldg.type === 'office' && bldg.isBehind === true) {
+                    const office = document.createElementNS(svgNS, 'rect');
+                    office.setAttribute('x', bldg.x);
+                    office.setAttribute('y', groundY - bldg.height);
+                    office.setAttribute('width', 40);
+                    office.setAttribute('height', bldg.height);
+                    office.setAttribute('fill', `url(#${bldg.era.color})`);
+                    office.setAttribute('stroke', '#333');
+                    office.setAttribute('stroke-width', '1');
+                    office.setAttribute('opacity', '0.5');
+                    svg.appendChild(office);
+                    
+                    // Add windows
+                    const winRows = Math.floor((bldg.height - 20) / 16);
+                    for (let row = 0; row < winRows; row++) {
+                        for (let col = 0; col < 3; col++) {
+                            const win = document.createElementNS(svgNS, 'rect');
+                            win.setAttribute('x', bldg.x + 7 + col * 10);
+                            win.setAttribute('y', groundY - bldg.height + 10 + row * 16);
+                            win.setAttribute('width', 6);
+                            win.setAttribute('height', 8);
+                            win.setAttribute('fill', '#fff');
+                            win.setAttribute('stroke', '#333');
+                            win.setAttribute('stroke-width', '0.5');
+                            win.setAttribute('opacity', '0.6');
+                            svg.appendChild(win);
+                        }
+                    }
+                }
+            }
+            
+            // Draw house in the middle
+            for (const bldg of buildingsToRender) {
+                if (bldg.type === 'house') {
+                    // House base
+                    const base = document.createElementNS(svgNS, 'rect');
+                    base.setAttribute('x', bldg.x);
+                    base.setAttribute('y', bldg.y);
+                    base.setAttribute('width', 40);
+                    base.setAttribute('height', bldg.height);
+                    base.setAttribute('fill', 'url(#building1976)');
+                    base.setAttribute('stroke', '#333');
+                    base.setAttribute('stroke-width', '2');
+                    svg.appendChild(base);
+                    
+                    // Roof
+                    const roof = document.createElementNS(svgNS, 'polygon');
+                    roof.setAttribute('points', `${bldg.x},${bldg.y} ${bldg.x + 20},${bldg.y - 20} ${bldg.x + 40},${bldg.y}`);
+                    roof.setAttribute('fill', '#f0d140');
+                    roof.setAttribute('stroke', '#333');
+                    roof.setAttribute('stroke-width', '2');
+                    svg.appendChild(roof);
+                    
+                    // Door
+                    const door = document.createElementNS(svgNS, 'rect');
+                    door.setAttribute('x', bldg.x + 16);
+                    door.setAttribute('y', bldg.y + 20);
+                    door.setAttribute('width', 8);
+                    door.setAttribute('height', 20);
+                    door.setAttribute('fill', '#fff');
+                    door.setAttribute('stroke', '#333');
+                    door.setAttribute('stroke-width', '1');
+                    svg.appendChild(door);
+                }
+            }
+            
+            // Draw buildings in front of house
+            for (const bldg of buildingsToRender) {
+                if (bldg.type === 'office' && !bldg.isBehind) {
+                    const office = document.createElementNS(svgNS, 'rect');
+                    office.setAttribute('x', bldg.x);
+                    office.setAttribute('y', groundY - bldg.height);
+                    office.setAttribute('width', 40);
+                    office.setAttribute('height', bldg.height);
+                    office.setAttribute('fill', `url(#${bldg.era.color})`);
+                    office.setAttribute('stroke', '#333');
+                    office.setAttribute('stroke-width', '2');
+                    svg.appendChild(office);
+                    
+                    // Windows
+                    const winRows = Math.floor((bldg.height - 20) / 16);
+                    for (let row = 0; row < winRows; row++) {
+                        for (let col = 0; col < 3; col++) {
+                            const win = document.createElementNS(svgNS, 'rect');
+                            win.setAttribute('x', bldg.x + 7 + col * 10);
+                            win.setAttribute('y', groundY - bldg.height + 10 + row * 16);
+                            win.setAttribute('width', 6);
+                            win.setAttribute('height', 8);
+                            win.setAttribute('fill', '#fff');
+                            win.setAttribute('stroke', '#333');
+                            win.setAttribute('stroke-width', '0.5');
+                            svg.appendChild(win);
+                        }
+                    }
+                }
+            }
+            
+            return svg.innerHTML;
+        }
+
+        function createStackedSkyline(selectedEraIndex = 0) {
+            const container = document.getElementById('skylineSVGContainer');
+            
+            // Check if we have a pre-generated version
+            if (preGeneratedSkylines.has(selectedEraIndex)) {
+                // Use cached version for instant performance
+                const svgContent = preGeneratedSkylines.get(selectedEraIndex);
+                container.innerHTML = `<svg class="skyline-svg" viewBox="0 0 1000 200" width="1000" height="200">${svgContent}</svg>`;
+                return;
+            }
+            
+            // Fallback to generating on-demand (shouldn't happen after pre-generation)
+            console.warn('Using fallback skyline generation - performance may be impacted');
+            const svgContent = generateSkylineSVGContent(selectedEraIndex);
+            container.innerHTML = `<svg class="skyline-svg" viewBox="0 0 1000 200" width="1000" height="200">${svgContent}</svg>`;
+        }
+
+        // Performance optimization variables
+        let sliderUpdateTimeout;
+        let lastRenderedEraIndex = -1;
+        let cachedPartnerFilters = new Map();
+        let preGeneratedSkylines = new Map(); // Cache for pre-generated SVG strings
+
+        function initSkylineSlider() {
+            const slider = document.getElementById('skylineEraSlider');
+            const labelsDiv = document.getElementById('skylineEraLabels');
+            if (!eras || eras.length === 0) return;
+            slider.min = 0;
+            slider.max = eras.length - 1;
+            slider.step = 1;
+            
+            // Create labels with special handling for the last era to show 2025
+            labelsDiv.innerHTML = eras.map((era, idx) => {
+                const label = idx === eras.length - 1 ? '2025' : era.start.toString();
+                return `<span>${label}</span>`;
+            }).join('');
+            
+            slider.value = eras.length - 1; // Default to last era (showing all partners)
+            
+            // Simplified event handler with debouncing
+            slider.addEventListener('input', function() {
+                const eraIndex = parseInt(slider.value);
+                
+                // Debounced operations
+                clearTimeout(sliderUpdateTimeout);
+                sliderUpdateTimeout = setTimeout(() => {
+                    if (lastRenderedEraIndex !== eraIndex) {
+                        createStackedSkyline(eraIndex);
+                        filterPartnersByEra(eraIndex);
+                        lastRenderedEraIndex = eraIndex;
+                    }
+                }, 200); // Increased back to 200ms for stability
+            });
+            
+            // Initial render
+            const initialEraIndex = parseInt(slider.value);
+            createStackedSkyline(initialEraIndex);
+            filterPartnersByEra(initialEraIndex);
+            lastRenderedEraIndex = initialEraIndex;
+        }
+
+        // Replace old skyline creation with slider-based version
+        window.addEventListener('DOMContentLoaded', () => {
+            loadPartnerData();
+            // Pre-generate all skylines for performance
+            preGenerateAllSkylines();
+            initSkylineSlider();
+        });
+
+        window.createSkylineFromSlider = createSkylineFromSlider;
+
+        function filterPartnersByEra(eraIndex) {
+            // Check cache first
+            const cacheKey = `era_${eraIndex}`;
+            if (cachedPartnerFilters.has(cacheKey)) {
+                filteredPartners = cachedPartnerFilters.get(cacheKey);
+                currentPage = 1;
+                showCurrentPage();
+                return;
+            }
+
+            // Show partners up to and including the selected era
+            const selectedEra = eras[eraIndex];
+            if (!selectedEra) return;
+            
+            // Filter partners to show only those from eras up to the selected era
+            const filtered = allPartners.filter(partner => {
+                const partnerYear = parseInt(partner.year);
+                // Include partners from all eras up to and including the selected era
+                return partnerYear <= selectedEra.end;
+            });
+            
+            // Cache the result
+            cachedPartnerFilters.set(cacheKey, filtered);
+            filteredPartners = filtered;
+            
+            // Reset to first page and display filtered results
+            currentPage = 1;
+            showCurrentPage();
+        }
+
+        function filterPartners(resetPage = true) {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const yearFilter = document.getElementById('yearFilter').value;
+            const eraFilter = document.getElementById('eraFilter').value || selectedEra;
+            
+            // Get the current era from the slider
+            const slider = document.getElementById('skylineEraSlider');
+            const currentEraIndex = slider ? parseInt(slider.value) : eras.length - 1;
+            const currentEra = eras[currentEraIndex];
+            
+            filteredPartners = allPartners.filter(partner => {
+                const partnerYear = parseInt(partner.year);
+                
+                // First apply the era slider filter (show partners up to selected era)
+                const withinEraRange = partnerYear <= currentEra.end;
+                
+                const matchesSearch = partner.name.toLowerCase().includes(searchTerm);
+                const matchesYear = !yearFilter || partner.year === yearFilter;
+                
+                let matchesEra = true;
+                if (eraFilter) {
+                    const era = eras.find(e => e.name === eraFilter);
+                    if (era) {
+                        matchesEra = partnerYear >= era.start && partnerYear <= era.end;
+                    }
+                }
+                
+                return withinEraRange && matchesSearch && matchesYear && matchesEra;
+            });
+            
+            if (resetPage) currentPage = 1;
+            showCurrentPage();
+        }
+
+        function showCurrentPage() {
+            const totalPages = Math.ceil(filteredPartners.length / partnersPerPage);
+            const startIndex = (currentPage - 1) * partnersPerPage;
+            const endIndex = startIndex + partnersPerPage;
+            const currentPartners = filteredPartners.slice(startIndex, endIndex);
+            displayPartners(currentPartners);
+            updatePaginationInfo(filteredPartners.length, totalPages);
+            updateNavigationButtons(totalPages);
+        }
+
+        document.getElementById('yearFilter').addEventListener('change', () => filterPartners(true));
+        document.getElementById('eraFilter').addEventListener('change', () => filterPartners(true));
+        document.getElementById('searchInput').addEventListener('input', () => filterPartners(true));
+
+        function displayPartners(partners) {
+            const grid = document.getElementById('partnerGrid');
+            const noResults = document.getElementById('noResults');
+            
+            if (partners.length === 0) {
+                grid.style.display = 'none';
+                noResults.style.display = 'block';
+                updatePaginationInfo(0, 0);
+                updateNavigationButtons(0);
+                return;
+            }
+            
+            grid.style.display = 'grid';
+            noResults.style.display = 'none';
+            
+            // Remove duplicate pagination logic - partners are already sliced in showCurrentPage()
+            // Simple HTML generation using the already-paginated partners array
+            const html = partners.map(partner => `
+                <div class="partner-card" onclick="openModal('${partner.id}')">
+                    <img class="partner-image" src="${partner.image}" alt="${partner.name}" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiBmaWxsPSIjRjVGNUY1Ii8+CjxjaXJjbGUgY3g9IjYwIiBjeT0iNDAiIHI9IjIwIiBmaWxsPSIjQ0NDIi8+CjxwYXRoIGQ9Ik0yMCA9MEM0MCA3MCA4MCA3MCAxMDAgOTBWMTIwSDIwVjkwWiIgZmlsbD0iI0NDQyIvPgo8L3N2Zz4K'">
+                    <div class="partner-name">${partner.name}</div>
+                    <div class="partner-year">Joined ${partner.year}</div>
+                    <div class="partner-info">${partner.practiceGroup}</div>
+                </div>
+            `).join('');
+            
+            grid.innerHTML = html;
+        }
+
+        function updatePaginationInfo(totalPartners, totalPages) {
+            const pageInfo = document.getElementById('pageInfo');
+            const partnerCount = document.getElementById('partnerCount');
+            if (totalPages === 0) {
+                pageInfo.textContent = 'No pages';
+                partnerCount.textContent = '0 partners';
+            } else {
+                pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+                const startNum = (currentPage - 1) * partnersPerPage + 1;
+                const endNum = Math.min(currentPage * partnersPerPage, totalPartners);
+                partnerCount.textContent = `Showing ${startNum}-${endNum} of ${totalPartners} partners`;
+            }
+        }
+
+        function updateNavigationButtons(totalPages) {
+            const prevButton = document.getElementById('prevButton');
+            const nextButton = document.getElementById('nextButton');
+            prevButton.disabled = currentPage <= 1;
+            nextButton.disabled = currentPage >= totalPages;
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                showCurrentPage();
+            }
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(filteredPartners.length / partnersPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                showCurrentPage();
+            }
+        }
+
+        async function populateFilters() {
+            try {
+                // Simulate fetching year stats from the backend
+                const yearStats = allPartners.reduce((acc, partner) => {
+                    acc[partner.year] = (acc[partner.year] || 0) + 1;
+                    return acc;
+                }, {});
+                const yearFilter = document.getElementById('yearFilter');
+                yearFilter.innerHTML = '<option value="">All Years</option>';
+                Object.entries(yearStats).sort((a, b) => a[0] - b[0]).forEach(([year, count]) => {
+                    const option = document.createElement('option');
+                    option.value = year;
+                    option.textContent = `${year} (${count} partner${count > 1 ? 's' : ''})`;
+                    yearFilter.appendChild(option);
+                });
+                const eraFilter = document.getElementById('eraFilter');
+                eraFilter.innerHTML = '<option value="">All Eras</option>';
+                eras.forEach(era => {
+                    const count = eraStats[era.name];
+                    const option = document.createElement('option');
+                    option.value = era.name;
+                    option.textContent = `${era.name} (${count} partner${count > 1 ? 's' : ''})`;
+                    eraFilter.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading filter data:', error);
+            }
+        }
+
+        // Modal functions
+        function openModal(partnerId) {
+            const partner = allPartners.find(p => p.id === partnerId);
+            if (!partner) {
+                console.error('Partner not found:', partnerId);
+                return;
+            }
+
+            // Populate modal with partner data
+            document.getElementById('modalImage').src = partner.image;
+            document.getElementById('modalImage').alt = partner.name;
+            document.getElementById('modalName').textContent = partner.name;
+            document.getElementById('modalYear').textContent = `Joined ${partner.year}`;
+
+            // Build details section
+            let details = `
+                <h3>Office</h3>
+                <p>${partner.office}</p>
+                
+                <h3>Practice Group</h3>
+                <p>${partner.practiceGroup}</p>
+                
+                <h3>Practice Areas</h3>
+                <p>${partner.practice}</p>
+            `;
+
+            // Add personal details if available
+            const personalInfo = [];
+            if (partner.favoriteMovie) personalInfo.push(`<strong>Favorite Movie:</strong> ${partner.favoriteMovie}`);
+            if (partner.favoriteConcert) personalInfo.push(`<strong>Favorite Concert:</strong> ${partner.favoriteConcert}`);
+            if (partner.favoriteRandomFact) personalInfo.push(`<strong>Random Fact:</strong> ${partner.favoriteRandomFact}`);
+            if (partner.secretTalent) personalInfo.push(`<strong>Secret Talent:</strong> ${partner.secretTalent}`);
+            if (partner.bucketList) personalInfo.push(`<strong>Bucket List:</strong> ${partner.bucketList}`);
+            if (partner.actorToBiopic) personalInfo.push(`<strong>Actor for Biopic:</strong> ${partner.actorToBiopic}`);
+            if (partner.randomImpulseBuy) personalInfo.push(`<strong>Random Impulse Buy:</strong> ${partner.randomImpulseBuy}`);
+            if (partner.karaokeGosong) personalInfo.push(`<strong>Karaoke Song:</strong> ${partner.karaokeGosong}`);
+
+            if (personalInfo.length > 0) {
+                details += `
+                    <h3>Personal</h3>
+                    <p>${personalInfo.join('<br>')}</p>
+                `;
+            }
+
+            document.getElementById('modalDetails').innerHTML = details;
+            
+            // Show modal
+            document.getElementById('partnerModal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('partnerModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside of it
+        window.addEventListener('click', function(event) {
+            const modal = document.getElementById('partnerModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        });
+    </script>
+    
+    <!-- Bottom Logo -->
+    <img src="/img/katten-logo-white.svg" alt="Katten Logo" class="bottom-logo">
+</body>
+</html>
