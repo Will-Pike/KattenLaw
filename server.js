@@ -165,6 +165,7 @@ async function loadPartnerData() {
                 office: surveyMatch ? (surveyMatch.office || surveyMatch['Office'] || 'Not specified') : 'Not specified',
                 practiceGroup: surveyMatch ? (surveyMatch.department || surveyMatch['Practice group'] || 'Not specified') : 'Not specified',
                 practice: surveyMatch ? (surveyMatch.clientsServe || surveyMatch['Please provide no more than three short bullet points describing your practice'] || 'Information not available') : 'Information not available',
+                clientsWant: surveyMatch ? (surveyMatch.clientsWant || surveyMatch['What types of clients would you like to serve more of?'] || '') : '',
                 favoriteMovie: surveyMatch ? (surveyMatch.favoriteMovie || surveyMatch['Favorite movie'] || '') : '',
                 favoriteConcert: surveyMatch ? (surveyMatch.favoriteConcert || surveyMatch['Favorite concert'] || '') : '',
                 favoriteRandomFact: surveyMatch ? (surveyMatch.favoriteRandomFact || surveyMatch['Favorite random fact'] || '') : '',

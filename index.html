@@ -262,6 +262,10 @@
             max-width: 1200px;
             margin: 0 auto;
             min-height: 600px;
+            /* Optimize grid rendering performance */
+            contain: layout style paint;
+            transform: translateZ(0);
+            backface-visibility: hidden;
         }
 
         .partner-card {
@@ -300,6 +304,21 @@
             display: block;
             padding: 8px; /* Add padding inside the border to prevent tight cropping */
             background: white; /* White background for the padding */
+            /* Improve image rendering quality */
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+            image-rendering: high-quality;
+            -ms-interpolation-mode: bicubic;
+            /* Smooth scaling */
+            transform: translateZ(0);
+            backface-visibility: hidden;
+            /* Smooth transition for loading */
+            transition: opacity 0.3s ease-in-out;
+            opacity: 0.8;
+        }
+
+        .partner-image.loaded {
+            opacity: 1;
         }
 
         .partner-name {
@@ -383,7 +402,7 @@
         }
 
         .modal-name {
-            font-size: 2em;
+            font-size: 2.5em;
             color: #1e3c72;
             text-align: center;
             margin-bottom: 10px;
@@ -404,6 +423,10 @@
         .modal-details h3 {
             color: #1e3c72;
             margin: 20px 0 10px;
+            font-size: 1.7em;
+        }
+        .modal-details p {
+            /* margin-bottom: 15px; */
             font-size: 1.3em;
         }
 
@@ -445,18 +468,15 @@
             height: 24px;
             margin-top: 4px;
             display: flex;
-            justify-content: space-between;
-            padding: 0 10px; /* Add some padding to better align with slider ends */
+            justify-content: center; /* Center the single year range label */
+            padding: 0 10px;
         }
         #skylineEraLabels span {
             color: #fff;
             font-size: 1.2em;
             font-weight: bold;
-            min-width: 60px;
             text-align: center;
             position: relative;
-            left: 0;
-            transform: none;
         }
 
         /* Improved slider and label styling for transparency and white color */
@@ -756,6 +776,14 @@
                 filterPartners();
                 
                 console.log(`Loaded ${partnersData.length} partners`);
+                
+                // Start preloading images
+                preloadImages();
+                
+                // Start auto-rotation after everything is loaded and displayed
+                setTimeout(() => {
+                    startAutoRotation();
+                }, 1000); // Wait 1 second before starting auto-rotation
             } catch (error) {
                 console.error('Error loading partner data:', error);
                 displayError('Unable to load partner data. Please check the server connection.');
@@ -1092,6 +1120,21 @@
         let lastRenderedEraIndex = -1;
         let cachedPartnerFilters = new Map();
         let preGeneratedSkylines = new Map(); // Cache for pre-generated SVG strings
+        let modalTimeout; // Variable to track modal timeout
+        let autoRotationTimeout; // Variable to track auto-rotation timer
+        let autoRotationPaused = false; // Flag to track if auto-rotation is paused
+        let autoRotationPauseTimeout; // Variable to track pause timeout
+        let preloadedImages = new Map(); // Cache for preloaded images
+        let imagesPreloaded = false; // Flag to track if images are preloaded
+
+        function updateYearRangeLabel(eraIndex) {
+            const labelsDiv = document.getElementById('skylineEraLabels');
+            const selectedEra = eras[eraIndex];
+            if (selectedEra) {
+                const yearRange = `${eras[0].start}-${selectedEra.end}`;
+                labelsDiv.innerHTML = `<span style="width: 100%; text-align: center;">${yearRange}</span>`;
+            }
+        }
 
         function initSkylineSlider() {
             const slider = document.getElementById('skylineEraSlider');
@@ -1101,17 +1144,20 @@
             slider.max = eras.length - 1;
             slider.step = 1;
             
-            // Create labels with special handling for the last era to show 2025
-            labelsDiv.innerHTML = eras.map((era, idx) => {
-                const label = idx === eras.length - 1 ? '2025' : era.start.toString();
-                return `<span>${label}</span>`;
-            }).join('');
-            
             slider.value = eras.length - 1; // Default to last era (showing all partners)
+            
+            // Initialize the year range label
+            updateYearRangeLabel(parseInt(slider.value));
             
             // Simplified event handler with debouncing
             slider.addEventListener('input', function() {
                 const eraIndex = parseInt(slider.value);
+                
+                // Update year range label immediately for responsive feel
+                updateYearRangeLabel(eraIndex);
+                
+                // Pause auto-rotation when user interacts with slider
+                pauseAutoRotation();
                 
                 // Debounced operations
                 clearTimeout(sliderUpdateTimeout);
@@ -1215,9 +1261,18 @@
             updateNavigationButtons(totalPages);
         }
 
-        document.getElementById('yearFilter').addEventListener('change', () => filterPartners(true));
-        document.getElementById('eraFilter').addEventListener('change', () => filterPartners(true));
-        document.getElementById('searchInput').addEventListener('input', () => filterPartners(true));
+        document.getElementById('yearFilter').addEventListener('change', () => {
+            filterPartners(true);
+            pauseAutoRotation();
+        });
+        document.getElementById('eraFilter').addEventListener('change', () => {
+            filterPartners(true);
+            pauseAutoRotation();
+        });
+        document.getElementById('searchInput').addEventListener('input', () => {
+            filterPartners(true);
+            pauseAutoRotation();
+        });
 
         function displayPartners(partners) {
             const grid = document.getElementById('partnerGrid');
@@ -1234,18 +1289,39 @@
             grid.style.display = 'grid';
             noResults.style.display = 'none';
             
-            // Remove duplicate pagination logic - partners are already sliced in showCurrentPage()
-            // Simple HTML generation using the already-paginated partners array
-            const html = partners.map(partner => `
-                <div class="partner-card" onclick="openModal('${partner.id}')">
-                    <img class="partner-image" src="${partner.image}" alt="${partner.name}" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiBmaWxsPSIjRjVGNUY1Ii8+CjxjaXJjbGUgY3g9IjYwIiBjeT0iNDAiIHI9IjIwIiBmaWxsPSIjQ0NDIi8+CjxwYXRoIGQ9Ik0yMCA9MEM0MCA3MCA4MCA3MCAxMDAgOTBWMTIwSDIwVjkwWiIgZmlsbD0iI0NDQyIvPgo8L3N2Zz4K'">
-                    <div class="partner-name">${partner.name}</div>
-                    <div class="partner-year">Joined ${partner.year}</div>
-                    <div class="partner-info">${partner.practiceGroup}</div>
-                </div>
-            `).join('');
+            // Create optimized HTML with better image handling
+            const html = partners.map(partner => {
+                // Use data URL for immediate display if image is preloaded
+                const imageSrc = preloadedImages.has(partner.image) ? partner.image : partner.image;
+                const imageClass = imagesPreloaded ? 'partner-image loaded' : 'partner-image';
+                
+                return `
+                    <div class="partner-card" onclick="openModal('${partner.id}')">
+                        <img class="${imageClass}" 
+                             src="${imageSrc}" 
+                             alt="${partner.name}" 
+                             loading="eager"
+                             decoding="sync"
+                             onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEyMCAxMjAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiBmaWxsPSIjRjVGNUY1Ii8+CjxjaXJjbGUgY3g9IjYwIiBjeT0iNDAiIHI9IjIwIiBmaWxsPSIjQ0NDIi8+CjxwYXRoIGQ9Ik0yMCA9MEM0MCA3MCA4MCA3MCAxMDAgOTBWMTIwSDIwVjkwWiIgZmlsbD0iI0NDQyIvPgo8L3N2Zz4K'">
+                        <div class="partner-name">${partner.name}</div>
+                        <div class="partner-year">Joined ${partner.year}</div>
+                        <div class="partner-info">${partner.practiceGroup}</div>
+                    </div>
+                `;
+            }).join('');
             
-            grid.innerHTML = html;
+            // Use requestAnimationFrame for smoother rendering and reduced flash
+            requestAnimationFrame(() => {
+                grid.innerHTML = html;
+                
+                // If images are preloaded, ensure they display immediately
+                if (imagesPreloaded) {
+                    const images = grid.querySelectorAll('.partner-image');
+                    images.forEach(img => {
+                        img.classList.add('loaded');
+                    });
+                }
+            });
         }
 
         function updatePaginationInfo(totalPartners, totalPages) {
@@ -1273,6 +1349,8 @@
             if (currentPage > 1) {
                 currentPage--;
                 showCurrentPage();
+                // Pause auto-rotation for 30 seconds after user interaction
+                pauseAutoRotation();
             }
         }
 
@@ -1281,6 +1359,8 @@
             if (currentPage < totalPages) {
                 currentPage++;
                 showCurrentPage();
+                // Pause auto-rotation for 30 seconds after user interaction
+                pauseAutoRotation();
             }
         }
 
@@ -1335,9 +1415,17 @@
                 <h3>Practice Group</h3>
                 <p>${partner.practiceGroup}</p>
                 
-                <h3>Practice Areas</h3>
+                <h3>What types of clients do you currently serve most often?</h3>
                 <p>${partner.practice}</p>
             `;
+
+            // Add "What types of clients would you like to serve more of?" section if data exists
+            if (partner.clientsWant && partner.clientsWant.trim()) {
+                details += `
+                    <h3>What types of clients would you like to serve more of?</h3>
+                    <p>${partner.clientsWant}</p>
+                `;
+            }
 
             // Add personal details if available
             const personalInfo = [];
@@ -1361,10 +1449,125 @@
             
             // Show modal
             document.getElementById('partnerModal').style.display = 'block';
+            
+            // Start modal timeout (25 seconds)
+            startModalTimeout();
+            
+            // Stop auto-rotation while modal is open
+            clearAutoRotation();
         }
 
         function closeModal() {
             document.getElementById('partnerModal').style.display = 'none';
+            // Clear the timeout when modal is closed
+            clearModalTimeout();
+            
+            // Resume auto-rotation when modal is closed
+            if (!autoRotationPaused) {
+                startAutoRotation();
+            }
+        }
+
+        function startModalTimeout() {
+            // Clear any existing timeout
+            clearModalTimeout();
+            // Set new timeout for 25 seconds
+            modalTimeout = setTimeout(() => {
+                closeModal();
+            }, 25000);
+        }
+
+        function clearModalTimeout() {
+            if (modalTimeout) {
+                clearTimeout(modalTimeout);
+                modalTimeout = null;
+            }
+        }
+
+        function resetModalTimeout() {
+            // Reset the timeout on any activity
+            if (document.getElementById('partnerModal').style.display === 'block') {
+                startModalTimeout();
+            }
+        }
+
+        // Auto-rotation functions
+        function startAutoRotation() {
+            if (autoRotationPaused) return;
+            
+            clearAutoRotation();
+            autoRotationTimeout = setTimeout(() => {
+                // Only rotate if modal is not open
+                const modal = document.getElementById('partnerModal');
+                if (modal.style.display !== 'block') {
+                    const totalPages = Math.ceil(filteredPartners.length / partnersPerPage);
+                    if (totalPages > 1) {
+                        // Go to next page, or back to first page if at the end
+                        if (currentPage < totalPages) {
+                            currentPage++;
+                        } else {
+                            currentPage = 1;
+                        }
+                        showCurrentPage();
+                    }
+                }
+                // Continue auto-rotation
+                startAutoRotation();
+            }, 5000); // 5 seconds
+        }
+
+        function clearAutoRotation() {
+            if (autoRotationTimeout) {
+                clearTimeout(autoRotationTimeout);
+                autoRotationTimeout = null;
+            }
+        }
+
+        function pauseAutoRotation() {
+            autoRotationPaused = true;
+            clearAutoRotation();
+            
+            // Clear any existing pause timeout
+            if (autoRotationPauseTimeout) {
+                clearTimeout(autoRotationPauseTimeout);
+            }
+            
+            // Resume auto-rotation after 30 seconds
+            autoRotationPauseTimeout = setTimeout(() => {
+                autoRotationPaused = false;
+                startAutoRotation();
+            }, 30000); // 30 seconds
+        }
+
+        // Image preloading functions
+        function preloadImages() {
+            if (imagesPreloaded || !allPartners.length) return;
+            
+            console.log('Preloading partner images...');
+            let loadedCount = 0;
+            const totalImages = allPartners.length;
+            
+            allPartners.forEach(partner => {
+                const img = new Image();
+                img.onload = () => {
+                    loadedCount++;
+                    preloadedImages.set(partner.image, img);
+                    if (loadedCount === totalImages) {
+                        imagesPreloaded = true;
+                        console.log(`Preloaded ${totalImages} partner images`);
+                    }
+                };
+                img.onerror = () => {
+                    loadedCount++;
+                    console.warn(`Failed to preload image: ${partner.image}`);
+                    if (loadedCount === totalImages) {
+                        imagesPreloaded = true;
+                        console.log(`Preloading complete (${totalImages} images processed)`);
+                    }
+                };
+                // Set src to start loading
+                img.src = partner.image;
+            });
         }
 
         // Close modal when clicking outside of it
@@ -1373,6 +1576,18 @@
             if (event.target === modal) {
                 closeModal();
             }
+        });
+
+        // Add event listeners to reset modal timeout on any activity within the modal
+        document.addEventListener('DOMContentLoaded', function() {
+            const modal = document.getElementById('partnerModal');
+            const modalContent = document.querySelector('.modal-content');
+            
+            // Reset timeout on any touch or click within the modal content
+            modalContent.addEventListener('touchstart', resetModalTimeout);
+            modalContent.addEventListener('touchmove', resetModalTimeout);
+            modalContent.addEventListener('click', resetModalTimeout);
+            modalContent.addEventListener('scroll', resetModalTimeout);
         });
     </script>
     
