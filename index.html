@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=2160, initial-scale=1.0, user-scalable=no">
     <title>Katten Partners Directory</title>
     <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
     <style>
@@ -20,6 +20,27 @@
             overflow-x: hidden;
         }
 
+        /* 4K Display Scaling - Scale everything by 2x for 2160x3840 displays */
+        @media (min-width: 2160px) {
+            html {
+                zoom: 2;
+                -moz-transform: scale(2);
+                -moz-transform-origin: 0 0;
+                -webkit-transform: scale(2);
+                -webkit-transform-origin: 0 0;
+                -o-transform: scale(2);
+                -o-transform-origin: 0 0;
+                transform: scale(2);
+                transform-origin: 0 0;
+            }
+            
+            body {
+                width: 50vw; /* Compensate for the 2x scaling */
+                height: 50vh;
+                transform-origin: 0 0;
+            }
+        }
+
         .header {
             /* background: rgba(255, 255, 255, 0.95); */
             padding: 20px;
@@ -28,6 +49,10 @@
             position: sticky;
             top: 0;
             z-index: 100;
+        }
+
+        #partnerCount {
+            display: none
         }
 
         .logo-container {
@@ -1132,7 +1157,7 @@
             const selectedEra = eras[eraIndex];
             if (selectedEra) {
                 const yearRange = `${eras[0].start}-${selectedEra.end}`;
-                labelsDiv.innerHTML = `<span style="width: 100%; text-align: center;">${yearRange}</span>`;
+                labelsDiv.innerHTML = `<span style="width: 100%; text-align: center;">Joined between ${yearRange}</span>`;
             }
         }
 
@@ -1412,12 +1437,17 @@
                 <h3>Office</h3>
                 <p>${partner.office}</p>
                 
-                <h3>Practice Group</h3>
+                <h3>Department</h3>
                 <p>${partner.practiceGroup}</p>
-                
-                <h3>What types of clients do you currently serve most often?</h3>
-                <p>${partner.practice}</p>
             `;
+            
+            // Add "What types of clients do you currently serve most often?" section if data exists
+            if (partner.practice && partner.practice.trim() && partner.practice !== 'Information not available') {
+                details += `
+                    <h3>What types of clients do you currently serve most often?</h3>
+                    <p>${partner.practice}</p>
+                `;
+            }
 
             // Add "What types of clients would you like to serve more of?" section if data exists
             if (partner.clientsWant && partner.clientsWant.trim()) {
@@ -1471,10 +1501,10 @@
         function startModalTimeout() {
             // Clear any existing timeout
             clearModalTimeout();
-            // Set new timeout for 25 seconds
+            // Set new timeout for 30 seconds
             modalTimeout = setTimeout(() => {
                 closeModal();
-            }, 25000);
+            }, 30000);
         }
 
         function clearModalTimeout() {
@@ -1513,7 +1543,7 @@
                 }
                 // Continue auto-rotation
                 startAutoRotation();
-            }, 5000); // 5 seconds
+            }, 10000); // 10 seconds
         }
 
         function clearAutoRotation() {

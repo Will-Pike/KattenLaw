@@ -5,7 +5,14 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "screenshots": "node generate-screenshots.js",
+    "screenshots-single": "node generate-screenshots.js --one-per-page --keep-screenshots",
+    "screenshots-double": "node generate-screenshots.js --two-per-page --keep-screenshots",
+    "screenshots-quad": "node generate-screenshots.js --four-per-page --keep-screenshots",
+    "screenshots-4k": "set USE_4K_SCALING=true && node generate-screenshots.js --four-per-page --keep-screenshots --4k",
+    "start-4k": "start-4k-app.bat",
+    "reload": "reload-data.bat"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -17,7 +24,9 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
-    "nodemon": "^3.0.1"
+    "nodemon": "^3.0.1",
+    "pdfkit": "^0.14.0",
+    "puppeteer": "^21.11.0"
   },
   "keywords": [
     "law-firm",

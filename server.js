@@ -15,6 +15,26 @@ app.use(express.static('.'));
 
 // Store partner data
 let partnersData = [];
+let lastModified = null;
+
+// Function to check if Excel file has been modified
+async function checkAndReloadData() {
+    try {
+        if (fs.existsSync('partner-survey-new.xlsx')) {
+            const stats = fs.statSync('partner-survey-new.xlsx');
+            const currentModified = stats.mtime.getTime();
+            
+            if (lastModified === null || currentModified > lastModified) {
+                console.log('📊 Spreadsheet updated, reloading partner data...');
+                await loadPartnerData();
+                lastModified = currentModified;
+                console.log(`✅ Reloaded ${partnersData.length} partners`);
+            }
+        }
+    } catch (error) {
+        console.error('Error checking file modification:', error);
+    }
+}
 
 // Function to parse Excel survey data
 function parseExcelSurveyData() {
@@ -31,27 +51,145 @@ function parseExcelSurveyData() {
         
         if (rawData.length < 3) return surveyData;
         
+        // Row 1 contains the column headers
+        const headers = rawData[0];
         // Row 2 contains the actual headers for personal questions
         const personalHeaders = rawData[1];
         
-        // Define the office and department options based on the structure
+
+        
+        // Find the correct column for "What types of clients do you serve most often?"
+        let clientsServeColumnIndex = -1;
+        let clientsWantColumnIndex = -1;
+        
+        for (let col = 0; col < headers.length; col++) {
+            try {
+                const header = headers[col]?.toString()?.trim()?.toLowerCase();
+                if (header && typeof header === 'string' && header.includes('what types of clients do you currently serve most often')) {
+                    clientsServeColumnIndex = col;
+                }
+                if (header && typeof header === 'string' && header.includes('what types of clients would you like to serve more of')) {
+                    clientsWantColumnIndex = col;
+                }
+            } catch (error) {
+                // Silently handle header processing errors
+            }
+        }
+        
+
+        
+        // Find personal question columns dynamically
+        let favoriteMovieColumnIndex = -1;
+        let favoriteConcertColumnIndex = -1;
+        let favoriteRandomFactColumnIndex = -1;
+        let secretTalentColumnIndex = -1;
+        let bucketListColumnIndex = -1;
+        let actorToBiopicColumnIndex = -1;
+        let randomImpulseBuyColumnIndex = -1;
+        let karaokeSongColumnIndex = -1;
+        
+        for (let col = 0; col < headers.length; col++) {
+            try {
+                const header = headers[col]?.toString()?.trim()?.toLowerCase();
+                if (header && typeof header === 'string') {
+                    if (header.includes('favorite movie')) {
+                        favoriteMovieColumnIndex = col;
+                    }
+                    if (header.includes('favorite concert')) {
+                        favoriteConcertColumnIndex = col;
+                    }
+                    if (header.includes('favorite random fact')) {
+                        favoriteRandomFactColumnIndex = col;
+                    }
+                    if (header.includes('secret talent')) {
+                        secretTalentColumnIndex = col;
+                    }
+                    if (header.includes('bucket list')) {
+                        bucketListColumnIndex = col;
+                    }
+                    if (header.includes('actor') && header.includes('biopic')) {
+                        actorToBiopicColumnIndex = col;
+                    }
+                    if (header.includes('random impulse buy')) {
+                        randomImpulseBuyColumnIndex = col;
+                    }
+                    if (header.includes('karaoke')) {
+                        karaokeSongColumnIndex = col;
+                    }
+                }
+            } catch (error) {
+                // Silently handle header processing errors
+            }
+        }
+        
+
+        
+        // The Excel structure has individual columns for each office and department
+        // We need to scan for actual office and department names in the headers
         const officeOptions = ['Century City', 'Charlotte', 'Chicago', 'Dallas', 'London', 'New York', 'Orange County', 'Shanghai', 'Washington, DC'];
         const departmentOptions = ['Corporate', 'Financial Markets and Funds', 'Insolvency and Restructuring', 
                                   'Intellectual Property', 'Litigation', 'Private Credit', 'Private Wealth', 
-                                  'Real Estate', 'Structured Finance', 'Tax and Employee Benefits'];
+                                  'Real Estate', 'Structured Finance', 'Tax and Employee Benefits', 'Legal Administration',
+                                  'Banking', 'Employment', 'Environmental', 'Healthcare', 'Immigration', 'Insurance',
+                                  'International Trade', 'Mergers & Acquisitions', 'Private Equity', 'Securities',
+                                  'Technology', 'Telecommunications', 'Transportation', 'White Collar Defense',
+                                  'Conflicts of Interest', 'Compliance', 'Risk Management', 'General Counsel',
+                                  'Business Development', 'Operations', 'Finance', 'Practice Management'];
         
-        // Process each data row (starting from row 3, index 2)
-        for (let i = 2; i < rawData.length; i++) {
+        // Dynamically find all office and department columns by scanning headers and data
+        const officeColumns = [];
+        const departmentColumns = [];
+        
+        // Check all columns to find where office and department data appears
+        for (let col = 0; col < headers.length; col++) {
+            const header = headers[col]?.toString().trim().toLowerCase();
+            
+            // Check if this column contains office data by looking at ALL rows
+            let hasOfficeData = false;
+            let hasDepartmentData = false;
+            
+            for (let sampleRow = 1; sampleRow < rawData.length; sampleRow++) {
+                const cellValue = rawData[sampleRow]?.[col]?.toString().trim();
+                if (cellValue && officeOptions.includes(cellValue)) {
+                    hasOfficeData = true;
+                }
+                if (cellValue && departmentOptions.includes(cellValue)) {
+                    hasDepartmentData = true;
+                }
+                
+                // Early exit if we found both types of data
+                if (hasOfficeData && hasDepartmentData) {
+                    break;
+                }
+            }
+            
+            if (hasOfficeData) {
+                officeColumns.push(col);
+            }
+            if (hasDepartmentData) {
+                departmentColumns.push(col);
+            }
+        }
+        
+
+        
+
+        
+        // Process each data row (starting from row 2, index 1 - skipping only header)
+        let processedRows = 0;
+        for (let i = 1; i < rawData.length; i++) {
             const row = rawData[i];
             if (!row || !row[0] || !row[1]) continue; // Skip empty rows
+            
+            processedRows++;
             
             const partner = {
                 firstName: row[0]?.toString().trim(),
                 lastName: row[1]?.toString().trim(),
                 office: '',
                 department: '',
-                clientsServe: row[21]?.toString().trim() || '',
-                clientsWant: row[22]?.toString().trim() || '',
+                clientsServe: clientsServeColumnIndex >= 0 ? (row[clientsServeColumnIndex]?.toString().trim() || '') : '',
+                clientsWant: clientsWantColumnIndex >= 0 ? (row[clientsWantColumnIndex]?.toString().trim() || '') : '',
                 favoriteMovie: '',
                 favoriteConcert: '',
                 favoriteRandomFact: '',
@@ -62,36 +200,45 @@ function parseExcelSurveyData() {
                 karaokeGosong: ''
             };
             
-            // Extract office (columns 2-10, indices match officeOptions)
-            for (let j = 0; j < officeOptions.length; j++) {
-                if (row[2 + j]) {
-                    partner.office = officeOptions[j];
-                    break;
+            // Extract office by checking all found office columns
+            for (const colIndex of officeColumns) {
+                if (row[colIndex] && row[colIndex].toString().trim()) {
+                    const officeValue = row[colIndex].toString().trim();
+                    if (officeOptions.includes(officeValue)) {
+                        partner.office = officeValue;
+                        break;
+                    }
                 }
             }
             
-            // Extract department (columns 11-20, indices match departmentOptions)  
-            for (let j = 0; j < departmentOptions.length; j++) {
-                if (row[11 + j]) {
-                    partner.department = departmentOptions[j];
-                    break;
+            // Extract department by checking all found department columns
+            for (const colIndex of departmentColumns) {
+                if (row[colIndex] && row[colIndex].toString().trim()) {
+                    const deptValue = row[colIndex].toString().trim();
+                    if (departmentOptions.includes(deptValue)) {
+                        partner.department = deptValue;
+                        break;
+                    }
                 }
             }
             
-            // Extract personal information using proper column mapping
-            // Based on the Row 2 headers, personal questions are in specific columns:
-            partner.favoriteMovie = row[23]?.toString().trim() || '';        // Column 23: Favorite movie
-            partner.favoriteConcert = row[24]?.toString().trim() || '';      // Column 24: Favorite concert  
-            partner.favoriteRandomFact = row[25]?.toString().trim() || '';   // Column 25: Favorite random fact
-            partner.secretTalent = row[26]?.toString().trim() || '';         // Column 26: Secret talent
-            partner.bucketList = row[27]?.toString().trim() || '';           // Column 27: Something on your bucket list
-            partner.actorToBiopic = row[28]?.toString().trim() || '';        // Column 28: Actor to play you in a biopic
-            partner.randomImpulseBuy = row[29]?.toString().trim() || '';     // Column 29: Most random impulse buy
-            partner.karaokeGosong = row[30]?.toString().trim() || '';        // Column 30: Go-to karaoke song
+
+            
+            // Extract personal information using dynamic column mapping
+            partner.favoriteMovie = favoriteMovieColumnIndex >= 0 ? (row[favoriteMovieColumnIndex]?.toString().trim() || '') : '';
+            partner.favoriteConcert = favoriteConcertColumnIndex >= 0 ? (row[favoriteConcertColumnIndex]?.toString().trim() || '') : '';
+            partner.favoriteRandomFact = favoriteRandomFactColumnIndex >= 0 ? (row[favoriteRandomFactColumnIndex]?.toString().trim() || '') : '';
+            partner.secretTalent = secretTalentColumnIndex >= 0 ? (row[secretTalentColumnIndex]?.toString().trim() || '') : '';
+            partner.bucketList = bucketListColumnIndex >= 0 ? (row[bucketListColumnIndex]?.toString().trim() || '') : '';
+            partner.actorToBiopic = actorToBiopicColumnIndex >= 0 ? (row[actorToBiopicColumnIndex]?.toString().trim() || '') : '';
+            partner.randomImpulseBuy = randomImpulseBuyColumnIndex >= 0 ? (row[randomImpulseBuyColumnIndex]?.toString().trim() || '') : '';
+            partner.karaokeGosong = karaokeSongColumnIndex >= 0 ? (row[karaokeSongColumnIndex]?.toString().trim() || '') : '';
+            
+
             
             surveyData.push(partner);
         }
-        
+
         console.log(`Loaded ${surveyData.length} partners from Excel survey`);
         return surveyData;
         
@@ -189,13 +336,22 @@ async function loadPartnerData() {
         console.log(`Excel records: ${excelData.length}`);
         console.log(`CSV records: ${csvData.length}`);
         
+        // Update last modified timestamp
+        if (fs.existsSync('partner-survey-new.xlsx')) {
+            const stats = fs.statSync('partner-survey-new.xlsx');
+            lastModified = stats.mtime.getTime();
+        }
+        
     } catch (error) {
         console.error('Error loading partner data:', error);
     }
 }
 
 // API Routes
-app.get('/api/partners', (req, res) => {
+app.get('/api/partners', async (req, res) => {
+    // Check if spreadsheet has been modified and reload if needed
+    await checkAndReloadData();
+    
     const { search, year } = req.query;
     let filtered = [...partnersData];
     
@@ -215,12 +371,38 @@ app.get('/api/partners', (req, res) => {
     res.json(filtered);
 });
 
-app.get('/api/partners/:id', (req, res) => {
+app.get('/api/partners/:id', async (req, res) => {
+    // Check for updates before serving individual partner data
+    await checkAndReloadData();
+    
     const partner = partnersData.find(p => p.id === req.params.id);
     if (!partner) {
         return res.status(404).json({ error: 'Partner not found' });
     }
     res.json(partner);
+});
+
+// Manual reload endpoint
+app.post('/api/reload', async (req, res) => {
+    try {
+        console.log('🔄 Manual reload requested...');
+        await loadPartnerData();
+        const stats = fs.existsSync('partner-survey-new.xlsx') ? fs.statSync('partner-survey-new.xlsx') : null;
+        lastModified = stats ? stats.mtime.getTime() : null;
+        
+        res.json({ 
+            success: true, 
+            message: `Successfully reloaded ${partnersData.length} partners`,
+            timestamp: new Date().toISOString()
+        });
+        console.log(`✅ Manual reload complete: ${partnersData.length} partners`);
+    } catch (error) {
+        console.error('Error during manual reload:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: error.message 
+        });
+    }
 });
 
 app.get('/api/years', (req, res) => {
@@ -265,7 +447,12 @@ app.get('/api/stats', (req, res) => {
 });
 
 // Serve the main app
-app.get('/', (req, res) => {
+app.get('/', async (req, res) => {
+    // Check for reload parameter
+    if (req.query.reload === 'true') {
+        console.log('🔄 Reload requested via URL parameter...');
+        await checkAndReloadData();
+    }
     res.sendFile(path.join(__dirname, 'index.html'));
 });
 
